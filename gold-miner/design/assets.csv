@@ -1,0 +1,17 @@
+id,role,size,anchor,path,license
+miner,surface miner character,48x48,bottom-center,assets/sprites/miner.png,CC0-1.0
+claw_open,open grappling claw,32x32,top-center,assets/sprites/claw_open.png,CC0-1.0
+claw_closed,closed grappling claw,32x32,top-center,assets/sprites/claw_closed.png,CC0-1.0
+gold_big,large gold nugget ($500),56x56,center,assets/sprites/gold_big.png,CC0-1.0
+gold_med,medium gold nugget ($250),40x40,center,assets/sprites/gold_med.png,CC0-1.0
+gold_small,small gold nugget ($100),28x28,center,assets/sprites/gold_small.png,CC0-1.0
+stone,heavy rock ($20),48x48,center,assets/sprites/stone.png,CC0-1.0
+diamond,precious diamond ($600),28x28,center,assets/sprites/diamond.png,CC0-1.0
+tnt,explosive TNT crate,40x40,center,assets/sprites/tnt.png,CC0-1.0
+icon_strength,strength potion icon,32x32,center,assets/sprites/icon_strength.png,CC0-1.0
+icon_dynamite,dynamite stick icon,32x32,center,assets/sprites/icon_dynamite.png,CC0-1.0
+sfx_launch,hook launch sound,wav,n/a,assets/audio/launch.wav,CC0-1.0
+sfx_grab,item grab thud,wav,n/a,assets/audio/grab.wav,CC0-1.0
+sfx_cash,gold banked chime,wav,n/a,assets/audio/cash.wav,CC0-1.0
+sfx_boom,TNT/dynamite blast,wav,n/a,assets/audio/boom.wav,CC0-1.0
+sfx_buy,shop purchase chime,wav,n/a,assets/audio/shop_buy.wav,CC0-1.0

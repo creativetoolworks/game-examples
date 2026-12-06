@@ -1,0 +1,16 @@
+# Godot 4 generated caches
+.godot/
+**/.godot/
+.export_presets.cfg
+
+# Creative Harness temporary verification runs
+.creative-harness/
+**/.creative-harness/
+
+# OS & editor artifacts
+.DS_Store
+**/.DS_Store
+*.tmp
+*.log
+__pycache__/
+**/__pycache__/

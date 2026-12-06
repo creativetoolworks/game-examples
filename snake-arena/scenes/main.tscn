@@ -1,0 +1,446 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/arena_floor.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/arena_view.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/minimap.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/skin_preview.gd" id="5"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(1600, 1600)
+
+[node name="ArenaFloor" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="ArenaView" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="FxLayer" type="Node2D" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HudRoot" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DangerVignette" type="ColorRect" parent="UI/HudRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.95, 0.14, 0.18, 0)
+
+[node name="TopBar" type="Control" parent="UI/HudRoot"]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 50.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="TopRibbon" type="ColorRect" parent="UI/HudRoot/TopBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.08, 0.12, 0.20, 0.84)
+
+[node name="LengthLabel" type="Label" parent="UI/HudRoot/TopBar"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 9.0
+offset_right = 176.0
+offset_bottom = 41.0
+theme_override_font_sizes/font_size = 20
+text = "长度: 32"
+
+[node name="KillsLabel" type="Label" parent="UI/HudRoot/TopBar"]
+layout_mode = 0
+offset_left = 182.0
+offset_top = 11.0
+offset_right = 290.0
+offset_bottom = 39.0
+theme_override_font_sizes/font_size = 18
+text = "击杀: 0"
+
+[node name="ModeStatusLabel" type="Label" parent="UI/HudRoot/TopBar"]
+layout_mode = 0
+offset_left = 296.0
+offset_top = 11.0
+offset_right = 626.0
+offset_bottom = 39.0
+theme_override_font_sizes/font_size = 17
+text = "无尽模式"
+horizontal_alignment = 1
+
+[node name="CoinsLabel" type="Label" parent="UI/HudRoot/TopBar"]
+layout_mode = 0
+offset_left = 634.0
+offset_top = 11.0
+offset_right = 776.0
+offset_bottom = 39.0
+theme_override_font_sizes/font_size = 17
+text = "金币: $0"
+horizontal_alignment = 2
+
+[node name="MuteButton" type="Button" parent="UI/HudRoot/TopBar"]
+layout_mode = 0
+offset_left = 788.0
+offset_top = 7.0
+offset_right = 898.0
+offset_bottom = 43.0
+text = "声音: 开"
+
+[node name="PauseButton" type="Button" parent="UI/HudRoot/TopBar"]
+layout_mode = 0
+offset_left = 908.0
+offset_top = 7.0
+offset_right = 1008.0
+offset_bottom = 43.0
+text = "暂停"
+
+[node name="LeaderboardPanel" type="PanelContainer" parent="UI/HudRoot"]
+visible = false
+layout_mode = 0
+offset_left = 796.0
+offset_top = 58.0
+offset_right = 1010.0
+offset_bottom = 252.0
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="UI/HudRoot/LeaderboardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+mouse_filter = 2
+
+[node name="Header" type="Label" parent="UI/HudRoot/LeaderboardPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "实时长度排行"
+horizontal_alignment = 1
+
+[node name="LeaderboardText" type="Label" parent="UI/HudRoot/LeaderboardPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "1. 蛇王玩家  32"
+
+[node name="Minimap" type="Control" parent="UI/HudRoot"]
+visible = false
+layout_mode = 0
+offset_left = 16.0
+offset_top = 486.0
+offset_right = 156.0
+offset_bottom = 626.0
+mouse_filter = 2
+script = ExtResource("4")
+
+[node name="BoostButton" type="Button" parent="UI/HudRoot"]
+visible = false
+layout_mode = 0
+offset_left = 876.0
+offset_top = 540.0
+offset_right = 1004.0
+offset_bottom = 618.0
+theme_override_font_sizes/font_size = 19
+text = "⚡ 加速"
+
+[node name="BuffLabel" type="Label" parent="UI/HudRoot"]
+visible = false
+layout_mode = 0
+offset_left = 242.0
+offset_top = 590.0
+offset_right = 782.0
+offset_bottom = 626.0
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+
+[node name="BannerLabel" type="Label" parent="UI/HudRoot"]
+visible = false
+layout_mode = 0
+offset_left = 212.0
+offset_top = 62.0
+offset_right = 782.0
+offset_bottom = 104.0
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 1
+
+[node name="RespawnPanel" type="PanelContainer" parent="UI/HudRoot"]
+visible = false
+layout_mode = 0
+offset_left = 302.0
+offset_top = 258.0
+offset_right = 722.0
+offset_bottom = 358.0
+mouse_filter = 2
+
+[node name="RespawnLabel" type="Label" parent="UI/HudRoot/RespawnPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "复活倒计时..."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TitlePanel" type="PanelContainer" parent="UI/HudRoot"]
+layout_mode = 0
+offset_left = 172.0
+offset_top = 74.0
+offset_right = 852.0
+offset_bottom = 556.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/HudRoot/TitlePanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Title" type="Label" parent="UI/HudRoot/TitlePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "贪吃蛇大作战 · 经典完整版"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="UI/HudRoot/TitlePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "鼠标 / WASD 转向（松键保向）  |  左键 / 空格 / 右下角⚡键 加速冲刺  |  Esc 暂停"
+horizontal_alignment = 1
+
+[node name="ProfileRow" type="HBoxContainer" parent="UI/HudRoot/TitlePanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="NickLabel" type="Label" parent="UI/HudRoot/TitlePanel/VBox/ProfileRow"]
+layout_mode = 2
+text = "玩家昵称:"
+
+[node name="NicknameInput" type="LineEdit" parent="UI/HudRoot/TitlePanel/VBox/ProfileRow"]
+custom_minimum_size = Vector2(156, 34)
+layout_mode = 2
+text = "蛇王玩家"
+placeholder_text = "输入昵称 (最多12字)"
+max_length = 12
+
+[node name="DifficultyButton" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ProfileRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "难度: 经典"
+
+[node name="ThemeButton" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ProfileRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "主题: 4399浅色"
+
+[node name="ModeRow" type="HBoxContainer" parent="UI/HudRoot/TitlePanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ModeEndlessBtn" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "无尽模式"
+
+[node name="ModeTimedBtn" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "限时 5 分钟"
+
+[node name="ModeTeamBtn" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "3 队团战"
+
+[node name="ModeRoyaleBtn" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "吃鸡缩圈"
+
+[node name="ModeDescLabel" type="Label" parent="UI/HudRoot/TitlePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "模式介绍"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ModeBestLabel" type="Label" parent="UI/HudRoot/TitlePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "最佳长度: 0"
+horizontal_alignment = 1
+
+[node name="LobbyCoinsLabel" type="Label" parent="UI/HudRoot/TitlePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "金币: $0"
+horizontal_alignment = 1
+
+[node name="ActionRow" type="HBoxContainer" parent="UI/HudRoot/TitlePanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="StartButton" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ActionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 21
+text = "开始对战"
+
+[node name="ShopButton" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ActionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "皮肤工坊"
+
+[node name="ShopPanel" type="PanelContainer" parent="UI/HudRoot"]
+visible = false
+layout_mode = 0
+offset_left = 122.0
+offset_top = 64.0
+offset_right = 902.0
+offset_bottom = 576.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/HudRoot/ShopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ShopTitle" type="Label" parent="UI/HudRoot/ShopPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "皮肤工坊 · 实时预览"
+horizontal_alignment = 1
+
+[node name="ShopCoinsLabel" type="Label" parent="UI/HudRoot/ShopPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "持有金币: $0"
+horizontal_alignment = 1
+
+[node name="SkinPreview" type="Control" parent="UI/HudRoot/ShopPanel/VBox"]
+custom_minimum_size = Vector2(0, 148)
+layout_mode = 2
+script = ExtResource("5")
+
+[node name="SkinGrid" type="GridContainer" parent="UI/HudRoot/ShopPanel/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="SkinInfoLabel" type="Label" parent="UI/HudRoot/ShopPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "皮肤信息"
+horizontal_alignment = 1
+
+[node name="ShopFooter" type="HBoxContainer" parent="UI/HudRoot/ShopPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BuyEquipButton" type="Button" parent="UI/HudRoot/ShopPanel/VBox/ShopFooter"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "当前已装备"
+
+[node name="CloseShopButton" type="Button" parent="UI/HudRoot/ShopPanel/VBox/ShopFooter"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "返回大厅"
+
+[node name="PausePanel" type="PanelContainer" parent="UI/HudRoot"]
+visible = false
+layout_mode = 0
+offset_left = 322.0
+offset_top = 182.0
+offset_right = 702.0
+offset_bottom = 440.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/HudRoot/PausePanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="PauseTitle" type="Label" parent="UI/HudRoot/PausePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "游戏已暂停"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="UI/HudRoot/PausePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "继续对战"
+
+[node name="PauseRestartButton" type="Button" parent="UI/HudRoot/PausePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "重新开局"
+
+[node name="PauseLobbyButton" type="Button" parent="UI/HudRoot/PausePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "返回大厅"
+
+[node name="EndPanel" type="PanelContainer" parent="UI/HudRoot"]
+visible = false
+layout_mode = 0
+offset_left = 222.0
+offset_top = 122.0
+offset_right = 802.0
+offset_bottom = 506.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/HudRoot/EndPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="EndTitle" type="Label" parent="UI/HudRoot/EndPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "本局结算"
+horizontal_alignment = 1
+
+[node name="EndReason" type="Label" parent="UI/HudRoot/EndPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "结算原因"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="EndStats" type="Label" parent="UI/HudRoot/EndPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "统计数据"
+horizontal_alignment = 1
+
+[node name="EndButtons" type="HBoxContainer" parent="UI/HudRoot/EndPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="RestartButton" type="Button" parent="UI/HudRoot/EndPanel/VBox/EndButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "再来一局"
+
+[node name="EndLobbyButton" type="Button" parent="UI/HudRoot/EndPanel/VBox/EndButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "返回大厅"
