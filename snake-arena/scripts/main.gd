@@ -3,6 +3,7 @@ extends Node2D
 const UIThemeKit = preload("res://kits/polish/ui_theme.gd")
 const FXKit = preload("res://kits/polish/fx_2d.gd")
 const HudJuiceKit = preload("res://kits/ui/hud_juice.gd")
+const TouchJoystickScript = preload("res://kits/ui/touch_joystick.gd")
 const AudioKitScript = preload("res://kits/audio/sfx_pool.gd")
 const UI_FONT: Font = preload("res://assets/fonts/ui_font.ttf")
 
@@ -22,11 +23,15 @@ var match_new_record: bool = false
 var sim := SnakeArenaSim.new()
 var save_mgr := SnakeSaveManager.new()
 
-var _steer_source: String = "heading" # "mouse" | "keyboard" | "heading"
+var _steer_source: String = "heading" # "mouse" | "keyboard" | "touch" | "heading"
 var _last_steer_dir := Vector2.RIGHT
 var _last_mouse_vp := Vector2(512.0, 320.0)
 var _mouse_boost_held := false
 var _boost_btn_held := false
+var _touch_steer_id: int = -1
+var _touch_boost_id: int = -1
+var _touch_boost_held: bool = false
+var _touch_joystick: CreativeTouchJoystick
 var _banner_timer := 0.0
 var _shake_time := 0.0
 var _shake_intensity := 0.0
@@ -204,6 +209,13 @@ func _ready() -> void:
 	arena_view.sim = sim
 	minimap.sim = sim
 
+	# Floating mobile/touch virtual joystick (mouse-transparent, appears on touch)
+	_touch_joystick = TouchJoystickScript.new()
+	_touch_joystick.name = "TouchJoystick"
+	_touch_joystick.theme_mode = save_mgr.theme_mode
+	hud_root.add_child(_touch_joystick)
+	hud_root.move_child(_touch_joystick, 1)
+
 	_enter_lobby()
 
 func _apply_theme_palette() -> void:
@@ -212,6 +224,8 @@ func _apply_theme_palette() -> void:
 	arena_view.theme_mode = save_mgr.theme_mode
 	minimap.theme_mode = save_mgr.theme_mode
 	skin_preview.theme_mode = save_mgr.theme_mode
+	if _touch_joystick != null:
+		_touch_joystick.theme_mode = save_mgr.theme_mode
 
 	if is_light:
 		RenderingServer.set_default_clear_color(Color(0.965, 0.953, 0.918, 1.0))
@@ -265,8 +279,7 @@ func _apply_theme_palette() -> void:
 
 func _enter_lobby() -> void:
 	phase = "title"
-	_mouse_boost_held = false
-	_boost_btn_held = false
+	_clear_active_inputs()
 	_audio_kit.stop_loop_sfx()
 	if _bgm_lobby != null:
 		_audio_kit.play_bgm(_bgm_lobby, -15.0)
@@ -282,8 +295,7 @@ func _start_match(new_mode: String) -> void:
 	run_count += 1
 	match_new_record = false
 	phase = "playing"
-	_mouse_boost_held = false
-	_boost_btn_held = false
+	_clear_active_inputs()
 	_steer_source = "heading"
 	_banner_timer = 0.0
 	_shake_time = 0.0
@@ -307,10 +319,18 @@ func _start_match(new_mode: String) -> void:
 	arena_floor.update_floor(0.0)
 	_sync_ui()
 
+func _clear_active_inputs() -> void:
+	_mouse_boost_held = false
+	_boost_btn_held = false
+	_touch_steer_id = -1
+	_touch_boost_id = -1
+	_touch_boost_held = false
+	if _touch_joystick != null:
+		_touch_joystick.hide_stick()
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		_mouse_boost_held = false
-		_boost_btn_held = false
+		_clear_active_inputs()
 		if _audio_kit != null:
 			_audio_kit.stop_loop_sfx()
 
@@ -320,6 +340,55 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
 			_mouse_boost_held = false
 			_boost_btn_held = false
+		return
+
+	# True dual-thumb multi-touch support for mobile browsers (iOS Safari / Android Chrome)
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if not st.pressed:
+			if st.index == _touch_boost_id:
+				_touch_boost_id = -1
+				_touch_boost_held = false
+				get_viewport().set_input_as_handled()
+			elif st.index == _touch_steer_id:
+				_touch_steer_id = -1
+				if _touch_joystick != null:
+					_touch_joystick.hide_stick()
+				get_viewport().set_input_as_handled()
+			return
+
+		if phase != "playing":
+			return
+
+		# Finger on bottom-right Boost button (+18px thumb-friendly hit area) -> independent boost finger!
+		if boost_button.visible and boost_button.get_global_rect().grow(18.0).has_point(st.position):
+			if _touch_boost_id == -1:
+				_touch_boost_id = st.index
+				_touch_boost_held = true
+				get_viewport().set_input_as_handled()
+			return
+
+		# Let TopBar buttons (Mute / Pause) receive normal GUI taps
+		if top_bar.visible and top_bar.get_global_rect().has_point(st.position):
+			return
+
+		# Otherwise claim steering finger and spawn floating virtual joystick right under the thumb!
+		if _touch_steer_id == -1:
+			_touch_steer_id = st.index
+			_steer_source = "touch"
+			if _touch_joystick != null:
+				_touch_joystick.show_at(st.position)
+			get_viewport().set_input_as_handled()
+		return
+
+	if event is InputEventScreenDrag:
+		var sd := event as InputEventScreenDrag
+		if phase == "playing" and sd.index == _touch_steer_id and _touch_joystick != null:
+			var drag_dir := _touch_joystick.update_drag(sd.position)
+			if drag_dir.length_squared() > 0.01:
+				_steer_source = "touch"
+				_last_steer_dir = drag_dir
+			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
@@ -327,6 +396,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_toggle_pause()
 			return
 	if phase != "playing":
+		return
+	# Ignore touch-emulated mouse events so mobile steering NEVER triggers accidental mouse-click boost!
+	if event.device == InputEvent.DEVICE_ID_EMULATION or _touch_steer_id != -1 or _touch_boost_id != -1:
 		return
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
@@ -357,10 +429,9 @@ func _get_player_input() -> Dictionary:
 		if rel.length() > 18.0:
 			steer = rel.normalized()
 			_last_steer_dir = steer
-	# When keyboard keys are released (_steer_source == "keyboard" and kb == 0),
-	# cleanly maintain _last_steer_dir instead of snapping back to stale mouse coords!
+	# When keyboard or touch joystick is released, cleanly maintain _last_steer_dir!
 
-	var want_boost := _mouse_boost_held or _boost_btn_held or Input.is_action_pressed("boost")
+	var want_boost := _mouse_boost_held or _boost_btn_held or _touch_boost_held or Input.is_action_pressed("boost")
 	return {"dir": steer, "boost": want_boost}
 
 func _physics_process(delta: float) -> void:
@@ -487,8 +558,7 @@ func _process_sim_events() -> void:
 					HudJuiceKit.apply_defeat_style(end_panel)
 				match_new_record = save_mgr.record_match(selected_mode, sim.player_best_len_this_match, sim.player_total_kills, won, earned)
 				phase = "victory" if won else "game_over"
-				_mouse_boost_held = false
-				_boost_btn_held = false
+				_clear_active_inputs()
 				_sync_ui()
 
 func _trigger_shake(duration: float, intensity: float) -> void:
@@ -777,8 +847,7 @@ func _on_boost_btn_up() -> void:
 func _on_toggle_pause() -> void:
 	if phase == "playing":
 		phase = "paused"
-		_mouse_boost_held = false
-		_boost_btn_held = false
+		_clear_active_inputs()
 		_audio_kit.stop_loop_sfx()
 	elif phase == "paused":
 		phase = "playing"

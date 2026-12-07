@@ -22,7 +22,7 @@ const AI_NAMES_ZH := [
 const STRINGS := {
 	"en": {
 		"title": "SNAKE ARENA · CLASSIC",
-		"subtitle": "Mouse / WASD Steer (Keep Heading)  |  LMB / Space / Boost  |  Esc Pause",
+		"subtitle": "Touch Drag / Mouse / WASD Steer  |  Boost Button / Click / Space  |  Esc Pause",
 		"nick_label": "Name:",
 		"nick_placeholder": "Nickname (max 12)",
 		"default_nick": "SnakeKing",
@@ -123,7 +123,7 @@ const STRINGS := {
 	},
 	"zh": {
 		"title": "贪吃蛇大作战 · 经典完整版",
-		"subtitle": "鼠标 / WASD 转向（松键保向）  |  左键 / 空格 / 右下角加速键 冲刺  |  Esc 暂停",
+		"subtitle": "触屏摇杆 / 鼠标 / WASD 转向  |  右下角加速键 / 左键 / 空格 冲刺  |  Esc 暂停",
 		"nick_label": "玩家昵称:",
 		"nick_placeholder": "输入昵称 (最多12字)",
 		"default_nick": "蛇王玩家",

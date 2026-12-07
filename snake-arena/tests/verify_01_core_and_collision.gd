@@ -84,6 +84,42 @@ func run(h) -> void:
 	await h.wait_ticks(2)
 	await h.assert_true("boost_button_re_enables", not main.boost_button.disabled, "Expected boost_button to re-enable when mass > MIN_BOOST_MASS")
 
+	# 1d. Mobile dual-thumb multi-touch: Finger 0 drags virtual joystick DOWN while Finger 1 simultaneously holds Boost button!
+	p = main.sim.get_player()
+	p["head"] = SnakeArenaSim.ARENA_CENTER
+	p["prev_head"] = SnakeArenaSim.ARENA_CENTER
+	p["heading"] = 0.0
+	p["spawn_shield"] = 3.0
+	var y_pre_touch: float = (p["head"] as Vector2).y
+	var spent_pre_touch := float(p["boost_mass_spent"])
+	var t0_down := InputEventScreenTouch.new()
+	t0_down.index = 0
+	t0_down.pressed = true
+	t0_down.position = Vector2(220.0, 420.0)
+	Input.parse_input_event(t0_down)
+	var t0_drag := InputEventScreenDrag.new()
+	t0_drag.index = 0
+	t0_drag.position = Vector2(220.0, 470.0)
+	Input.parse_input_event(t0_drag)
+	var t1_down := InputEventScreenTouch.new()
+	t1_down.index = 1
+	t1_down.pressed = true
+	t1_down.position = main.boost_button.get_global_rect().get_center()
+	Input.parse_input_event(t1_down)
+	await h.wait_ticks(24)
+	var t0_up := InputEventScreenTouch.new()
+	t0_up.index = 0
+	t0_up.pressed = false
+	t0_up.position = Vector2(220.0, 470.0)
+	Input.parse_input_event(t0_up)
+	var t1_up := InputEventScreenTouch.new()
+	t1_up.index = 1
+	t1_up.pressed = false
+	t1_up.position = main.boost_button.get_global_rect().get_center()
+	Input.parse_input_event(t1_up)
+	p = main.sim.get_player()
+	await h.assert_true("mobile_dual_touch_steer_and_boost", (p["head"] as Vector2).y > y_pre_touch + 25.0 and float(p["boost_mass_spent"]) > spent_pre_touch + 1.0, "Expected simultaneous touch joystick steer DOWN + right-thumb boost (dy=%.1f spent=%.1f)" % [(p["head"] as Vector2).y - y_pre_touch, float(p["boost_mass_spent"]) - spent_pre_touch])
+
 	# 2. Authentic rule: Self-crossing NEVER kills the snake
 	p = main.sim.get_player()
 	p["spawn_shield"] = 0.0
