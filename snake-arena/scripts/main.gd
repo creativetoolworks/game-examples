@@ -669,7 +669,7 @@ func _sync_ui() -> void:
 		buff_label.visible = false
 
 	if phase == "game_over" or phase == "victory":
-		var badge := "🏆 " if phase == "victory" else "💥 "
+		var badge := "★ " if phase == "victory" else "◆ "
 		end_title_label.text = badge + sim.match_result_title
 		end_title_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.24) if phase == "victory" else Color(1.0, 0.45, 0.42))
 		end_reason_label.text = sim.match_result_reason
