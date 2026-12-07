@@ -7,9 +7,10 @@ class_name SnakeSaveManager
 const SAVE_PATH := "user://snake_arena_save.json"
 const SAVE_TMP := "user://snake_arena_save.json.tmp"
 
-var nickname: String = "蛇王玩家"
-var theme_mode: String = "light" # "light" (4399 classic bright) | "dark" (neon obsidian)
+var nickname: String = "SnakeKing"
+var theme_mode: String = "light" # "light" (classic bright) | "dark" (neon obsidian)
 var difficulty: String = "classic" # "casual" | "classic" | "hard"
+var language: String = "en" # "en" (default) | "zh"
 var coins: int = 0
 var unlocked_skins: Array[String] = ["emerald_dragon"]
 var equipped_skin: String = "emerald_dragon"
@@ -59,12 +60,14 @@ func load_save() -> void:
 		save()
 		return
 
-	var nick := str(d.get("nickname", "蛇王玩家")).strip_edges()
-	nickname = nick.substr(0, 12) if nick != "" else "蛇王玩家"
+	var nick := str(d.get("nickname", "SnakeKing")).strip_edges()
+	nickname = nick.substr(0, 12) if nick != "" else "SnakeKing"
 	var tm := str(d.get("theme_mode", "light"))
 	theme_mode = tm if (tm == "light" or tm == "dark") else "light"
 	var diff := str(d.get("difficulty", "classic"))
 	difficulty = diff if (diff == "casual" or diff == "classic" or diff == "hard") else "classic"
+	var lg := str(d.get("language", "en"))
+	language = lg if (lg == "en" or lg == "zh") else "en"
 	coins = maxi(0, int(coins_raw))
 	muted = bool(d.get("muted", false))
 
@@ -89,9 +92,10 @@ func load_save() -> void:
 			records[k] = 0
 
 func reset_defaults() -> void:
-	nickname = "蛇王玩家"
+	nickname = "SnakeKing"
 	theme_mode = "light"
 	difficulty = "classic"
+	language = "en"
 	coins = 0
 	unlocked_skins = ["emerald_dragon"]
 	equipped_skin = "emerald_dragon"
@@ -107,6 +111,7 @@ func save() -> bool:
 		"nickname": nickname,
 		"theme_mode": theme_mode,
 		"difficulty": difficulty,
+		"language": language,
 		"coins": coins,
 		"unlocked_skins": unlocked_skins,
 		"equipped_skin": equipped_skin,
@@ -133,7 +138,7 @@ func save() -> bool:
 
 func set_nickname(new_nick: String) -> void:
 	var clean := new_nick.strip_edges().substr(0, 12)
-	nickname = clean if clean != "" else "蛇王玩家"
+	nickname = clean if clean != "" else SnakeI18n.t("default_nick")
 	save()
 
 func set_theme_mode(new_mode: String) -> void:
@@ -144,6 +149,12 @@ func set_theme_mode(new_mode: String) -> void:
 func set_difficulty(new_diff: String) -> void:
 	if new_diff == "casual" or new_diff == "classic" or new_diff == "hard":
 		difficulty = new_diff
+		save()
+
+func set_language(new_lang: String) -> void:
+	if new_lang == "en" or new_lang == "zh":
+		language = new_lang
+		SnakeI18n.set_lang(language)
 		save()
 
 func has_skin(skin_id: String) -> bool:
@@ -210,11 +221,11 @@ func record_match(mode: String, length_val: int, kills_val: int, won: bool, coin
 func get_mode_best_text(mode: String) -> String:
 	match mode:
 		"endless":
-			return "最佳长度: %d  |  最高击杀: %d" % [int(records["endless_best_len"]), int(records["endless_best_kills"])]
+			return SnakeI18n.tf("best_endless", [int(records["endless_best_len"]), int(records["endless_best_kills"])])
 		"timed":
-			return "最佳长度: %d  |  冠军: %d次" % [int(records["timed_best_len"]), int(records["timed_wins"])]
+			return SnakeI18n.tf("best_timed", [int(records["timed_best_len"]), int(records["timed_wins"])])
 		"team":
-			return "团队胜利: %d次  |  累计击杀: %d" % [int(records["team_wins"]), int(records["total_kills"])]
+			return SnakeI18n.tf("best_team", [int(records["team_wins"]), int(records["total_kills"])])
 		"royale":
-			return "吃鸡次数: %d次  |  累计击杀: %d" % [int(records["royale_wins"]), int(records["total_kills"])]
+			return SnakeI18n.tf("best_royale", [int(records["royale_wins"]), int(records["total_games"])])
 	return ""

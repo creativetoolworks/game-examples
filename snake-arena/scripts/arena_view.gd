@@ -6,6 +6,8 @@ class_name SnakeArenaView
 ## expanding eat-ripple rings, boost tail sparkles, theme-aware typography, and
 ## exact rectangular/circular + tapered-capsule collision debug overlays.
 
+const UI_FONT: Font = preload("res://assets/fonts/ui_font.ttf")
+
 var sim: SnakeArenaSim
 var theme_mode: String = "light"
 var popups: Array[Dictionary] = [] # {text, pos, color, ttl, max_ttl}
@@ -73,7 +75,7 @@ func _draw() -> void:
 		_draw_collision_overlay(view_rect)
 
 func _draw_foods(view_rect: Rect2) -> void:
-	var font := ThemeDB.fallback_font
+	var font: Font = UI_FONT if UI_FONT != null else ThemeDB.fallback_font
 	var is_light := (theme_mode == "light")
 	for f in sim.foods:
 		var pos: Vector2 = f["pos"]
@@ -91,7 +93,7 @@ func _draw_foods(view_rect: Rect2) -> void:
 			draw_arc(pos, ring_r, _anim_time * 2.4, _anim_time * 2.4 + TAU * 0.72, 24, col, 3.0, true)
 			draw_circle(pos, r, Color(1.0, 1.0, 1.0, 0.96) if is_light else Color(0.08, 0.11, 0.18, 0.94))
 			draw_arc(pos, r, 0.0, TAU, 24, col, 2.8, true)
-			var tag := "吸" if pt == "magnet" else ("2X" if pt == "double" else "盾")
+			var tag := SnakeI18n.t("pu_tag_magnet") if pt == "magnet" else (SnakeI18n.t("pu_tag_double") if pt == "double" else SnakeI18n.t("pu_tag_shield"))
 			draw_string(font, pos + Vector2(-9.0, 5.0), tag, HORIZONTAL_ALIGNMENT_CENTER, 18, 13, col)
 		elif kind == "corpse":
 			draw_circle(pos + Vector2(1.5, 2.5), r * pulse, Color(0.0, 0.0, 0.0, 0.14 if is_light else 0.0))
@@ -126,7 +128,7 @@ func _draw_rings(view_rect: Rect2) -> void:
 
 func _draw_snakes(view_rect: Rect2) -> void:
 	var leader_id := sim.get_leader_snake_id()
-	var font := ThemeDB.fallback_font
+	var font: Font = UI_FONT if UI_FONT != null else ThemeDB.fallback_font
 	var is_light := (theme_mode == "light")
 
 	var order: Array[Dictionary] = []
@@ -214,7 +216,7 @@ func _draw_snakes(view_rect: Rect2) -> void:
 		draw_string(font, tag_pos, label_txt, HORIZONTAL_ALIGNMENT_CENTER, 128, 13, tag_col)
 
 func _draw_popups() -> void:
-	var font := ThemeDB.fallback_font
+	var font: Font = UI_FONT if UI_FONT != null else ThemeDB.fallback_font
 	for p in popups:
 		var alpha := clampf(float(p["ttl"]) / float(p["max_ttl"]), 0.0, 1.0)
 		var col: Color = p["color"]

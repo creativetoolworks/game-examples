@@ -89,7 +89,8 @@ func run(h) -> void:
 		var tid := int(s["team_id"])
 		s["mass"] = 100.0 if tid == 0 else 160.0 # Red=500, Blue=800, Yellow=800
 	tie_sim._finish_timed_or_team_match(false)
-	await h.assert_true("team_tie_names_both_co_winners", tie_sim.match_result_title.contains("蓝队") and tie_sim.match_result_title.contains("黄队") and tie_sim.match_result_title.contains("并列"), "Expected 500/800/800 tie to name both Blue & Yellow co-winners, got: %s" % tie_sim.match_result_title)
+	var tie_ok: bool = (tie_sim.match_result_title.contains("Blue") and tie_sim.match_result_title.contains("Yellow") and tie_sim.match_result_title.contains("Tied")) or (tie_sim.match_result_title.contains("蓝队") and tie_sim.match_result_title.contains("黄队") and tie_sim.match_result_title.contains("并列"))
+	await h.assert_true("team_tie_names_both_co_winners", tie_ok, "Expected 500/800/800 tie to name both Blue & Yellow co-winners, got: %s" % tie_sim.match_result_title)
 	await h.assert_click_triggers("lobby_from_team", "end_lobby_button", func(): return main.phase == "title", 25, state_fn)
 
 	# 3. BATTLE ROYALE SHRINKING ZONE MODE (16 snakes circular arena -> Chicken Dinner!)

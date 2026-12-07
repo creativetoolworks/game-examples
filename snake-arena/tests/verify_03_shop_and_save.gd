@@ -26,10 +26,12 @@ func run(h) -> void:
 	await h.assert_eq("coins_deducted_120", main.save_mgr.coins, 180)
 	await h.assert_eq("unlocked_skins_now_2", main.save_mgr.unlocked_skins.size(), 2)
 
-	# 3. Return to lobby, set custom nickname, switch difficulty -> Casual, toggle Dark Neon theme, start game, toggle Mute, then RELOAD scene!
+	# 3. Return to lobby, verify EN default, switch language -> ZH, custom nickname, difficulty -> Casual, Dark Neon theme, start game, toggle Mute, then RELOAD scene!
 	await h.assert_click_triggers("close_shop_to_lobby", "close_shop_button", func(): return main.phase == "title", 25, state_fn)
+	await h.assert_eq("default_language_is_en", main.save_mgr.language, "en")
 	await h.assert_eq("default_theme_is_4399_light", main.save_mgr.theme_mode, "light")
 	await h.assert_eq("default_difficulty_is_classic", main.save_mgr.difficulty, "classic")
+	await h.assert_click_triggers("switch_language_to_zh", "lang_button", func(): return main.save_mgr.language == "zh", 20, state_fn)
 	main.nickname_input.text = "贪吃战神"
 	main.nickname_input.text_changed.emit("贪吃战神")
 	await h.assert_click_triggers("switch_difficulty_to_casual", "difficulty_button", func(): return main.save_mgr.difficulty == "casual", 20, state_fn)
@@ -44,7 +46,7 @@ func run(h) -> void:
 	await h.assert_click_triggers("toggle_mute_on", "mute_button", func(): return main.save_mgr.muted == true, 20, state_fn)
 	await h.capture_frame("playing_magma_dark_theme")
 
-	# 4. Reload entire scene -> verify save persisted coins, skin, mute, theme, difficulty, and nickname cleanly!
+	# 4. Reload entire scene -> verify save persisted coins, skin, mute, theme, difficulty, language, and nickname cleanly!
 	var reloaded: bool = await h.reload_current_scene(6)
 	await h.assert_true("scene_reloaded_cleanly", reloaded, "Expected scene reload to succeed")
 	main = h.tree.current_scene
@@ -53,6 +55,7 @@ func run(h) -> void:
 	await h.assert_eq("save_persisted_mute", main.save_mgr.muted, true)
 	await h.assert_eq("save_persisted_theme", main.save_mgr.theme_mode, "dark")
 	await h.assert_eq("save_persisted_difficulty", main.save_mgr.difficulty, "casual")
+	await h.assert_eq("save_persisted_language", main.save_mgr.language, "zh")
 	await h.assert_eq("save_persisted_nickname", main.save_mgr.nickname, "贪吃战神")
 	await h.assert_true("atomic_save_no_leftover_tmp", main.save_mgr.last_save_ok and not FileAccess.file_exists(SnakeSaveManager.SAVE_TMP), "Expected atomic save to succeed with no leftover .tmp")
 
@@ -65,3 +68,4 @@ func run(h) -> void:
 	await h.assert_true("corrupt_save_recovered", main.save_mgr.recovered_from_corrupt, "Expected corrupt save recovery flag")
 	await h.assert_eq("corrupt_save_defaults_skin", main.save_mgr.equipped_skin, "emerald_dragon")
 	await h.assert_eq("corrupt_save_defaults_light_theme", main.save_mgr.theme_mode, "light")
+	await h.assert_eq("corrupt_save_defaults_en_lang", main.save_mgr.language, "en")

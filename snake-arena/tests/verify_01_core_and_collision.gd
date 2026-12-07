@@ -11,7 +11,7 @@ func run(h) -> void:
 	await h.capture_frame("lobby_title")
 
 	var lobby_layout: Dictionary = h.check_ui_bounds_and_overlaps([
-		"nickname_input", "difficulty_button", "theme_button",
+		"nickname_input", "difficulty_button", "theme_button", "lang_button",
 		"mode_endless_button", "mode_timed_button", "mode_team_button", "mode_royale_button",
 		"start_button", "shop_button",
 	])
@@ -35,10 +35,10 @@ func run(h) -> void:
 			giant_count += 1
 	await h.assert_true("opening_giant_snakes_present", giant_count >= 3, "Expected >= 3 pre-grown giant AI snakes at Endless start (got %d)" % giant_count)
 
-	# 0b. Verify CreativeAudioKit looping WAVs set valid loop_end > 0 (Godot 4.7 AudioStreamPlaybackWAV requirement!)
+	# 0b. Verify CreativeAudioKit looping OGG BGM sets loop=true (and boost WAV sets valid loop_end > 0!)
 	var bgm_st: AudioStream = main._audio_kit._bgm_player.stream
-	var bgm_wav := bgm_st as AudioStreamWAV
-	await h.assert_true("bgm_wav_has_valid_loop_end", bgm_wav != null and bgm_wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and bgm_wav.loop_end > 1000, "Expected looping BGM WAV to have LOOP_FORWARD and loop_end > 1000 (got %s)" % str(bgm_wav.loop_end if bgm_wav != null else -1))
+	var bgm_ogg := bgm_st as AudioStreamOggVorbis
+	await h.assert_true("bgm_ogg_loops_cleanly", bgm_ogg != null and bgm_ogg.loop, "Expected compressed OGG BGM to have loop=true")
 
 	# 1. Mouse steering + boost mass consumption & tail crumb drop
 	var p: Dictionary = main.sim.get_player()

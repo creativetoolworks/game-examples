@@ -4,6 +4,7 @@ const UIThemeKit = preload("res://kits/polish/ui_theme.gd")
 const FXKit = preload("res://kits/polish/fx_2d.gd")
 const HudJuiceKit = preload("res://kits/ui/hud_juice.gd")
 const AudioKitScript = preload("res://kits/audio/sfx_pool.gd")
+const UI_FONT: Font = preload("res://assets/fonts/ui_font.ttf")
 
 const MODE_META := {
 	"endless": {"label": "无尽模式", "desc": "经典矩形直墙 + 3 条预发育巨蛇！吃豆发育、墙角封杀、反杀巨蛇抢尸翻身！"},
@@ -61,9 +62,13 @@ var _bgm_arena: AudioStream
 @onready var respawn_label: Label = $UI/HudRoot/RespawnPanel/RespawnLabel
 
 @onready var title_panel: PanelContainer = $UI/HudRoot/TitlePanel
+@onready var title_label: Label = $UI/HudRoot/TitlePanel/VBox/Title
+@onready var subtitle_label: Label = $UI/HudRoot/TitlePanel/VBox/Subtitle
+@onready var nick_label: Label = $UI/HudRoot/TitlePanel/VBox/ProfileRow/NickLabel
 @onready var nickname_input: LineEdit = $UI/HudRoot/TitlePanel/VBox/ProfileRow/NicknameInput
 @onready var difficulty_button: Button = $UI/HudRoot/TitlePanel/VBox/ProfileRow/DifficultyButton
 @onready var theme_button: Button = $UI/HudRoot/TitlePanel/VBox/ProfileRow/ThemeButton
+@onready var lang_button: Button = $UI/HudRoot/TitlePanel/VBox/ProfileRow/LangButton
 @onready var mode_desc_label: Label = $UI/HudRoot/TitlePanel/VBox/ModeDescLabel
 @onready var mode_best_label: Label = $UI/HudRoot/TitlePanel/VBox/ModeBestLabel
 @onready var lobby_coins_label: Label = $UI/HudRoot/TitlePanel/VBox/LobbyCoinsLabel
@@ -75,6 +80,7 @@ var _bgm_arena: AudioStream
 @onready var shop_button: Button = $UI/HudRoot/TitlePanel/VBox/ActionRow/ShopButton
 
 @onready var shop_panel: PanelContainer = $UI/HudRoot/ShopPanel
+@onready var shop_title_label: Label = $UI/HudRoot/ShopPanel/VBox/ShopTitle
 @onready var shop_coins_label: Label = $UI/HudRoot/ShopPanel/VBox/ShopCoinsLabel
 @onready var skin_preview: SnakeSkinPreview = $UI/HudRoot/ShopPanel/VBox/SkinPreview
 @onready var skin_grid: GridContainer = $UI/HudRoot/ShopPanel/VBox/SkinGrid
@@ -83,9 +89,11 @@ var _bgm_arena: AudioStream
 @onready var close_shop_button: Button = $UI/HudRoot/ShopPanel/VBox/ShopFooter/CloseShopButton
 
 @onready var pause_panel: PanelContainer = $UI/HudRoot/PausePanel
+@onready var pause_title_label: Label = $UI/HudRoot/PausePanel/VBox/PauseTitle
 @onready var resume_button: Button = $UI/HudRoot/PausePanel/VBox/ResumeButton
 @onready var pause_restart_button: Button = $UI/HudRoot/PausePanel/VBox/PauseRestartButton
 @onready var pause_lobby_button: Button = $UI/HudRoot/PausePanel/VBox/PauseLobbyButton
+@onready var lb_header_label: Label = $UI/HudRoot/LeaderboardPanel/VBox/Header
 
 @onready var end_panel: PanelContainer = $UI/HudRoot/EndPanel
 @onready var end_title_label: Label = $UI/HudRoot/EndPanel/VBox/EndTitle
@@ -95,16 +103,19 @@ var _bgm_arena: AudioStream
 @onready var end_lobby_button: Button = $UI/HudRoot/EndPanel/VBox/EndButtons/EndLobbyButton
 
 var _skin_buttons: Dictionary = {}
+var _js_lang_cb: Variant = null
 
 func _ready() -> void:
 	save_mgr.load_save()
+	SnakeI18n.set_lang(save_mgr.language)
+	_init_web_lang_bridge()
 	preview_skin_id = save_mgr.equipped_skin
 	nickname_input.text = save_mgr.nickname
 
 	# Apply crisp stylized theme (with instant Light/Dark arena theme support)
 	_apply_theme_palette()
 
-	# Polyphonic 8-channel priority audio kit + dual looping BGMs + 3-stage boost
+	# Polyphonic 8-channel priority audio kit + dual looping OGG BGMs + 3-stage boost
 	_audio_kit = AudioKitScript.new()
 	_audio_kit.name = "AudioKit"
 	add_child(_audio_kit)
@@ -114,8 +125,8 @@ func _ready() -> void:
 		"boost_start", "boost_loop", "boost_end",
 		"countdown_tick", "powerup", "kill", "death", "shop_buy", "victory",
 	])
-	_bgm_lobby = load("res://assets/audio/bgm_lobby.wav")
-	_bgm_arena = load("res://assets/audio/bgm_arena.wav")
+	_bgm_lobby = load("res://assets/audio/bgm_lobby.ogg")
+	_bgm_arena = load("res://assets/audio/bgm_arena.ogg")
 	_audio_kit.set_muted(save_mgr.muted)
 
 	# Tag controls with stable test IDs for creative-harness
@@ -123,6 +134,7 @@ func _ready() -> void:
 	shop_button.set_meta("test_id", "shop_button")
 	difficulty_button.set_meta("test_id", "difficulty_button")
 	theme_button.set_meta("test_id", "theme_button")
+	lang_button.set_meta("test_id", "lang_button")
 	nickname_input.set_meta("test_id", "nickname_input")
 	mode_btn_endless.set_meta("test_id", "mode_endless_button")
 	mode_btn_timed.set_meta("test_id", "mode_timed_button")
@@ -158,7 +170,7 @@ func _ready() -> void:
 
 	# Attach squash-and-stretch button juice
 	for b in [
-		start_button, shop_button, difficulty_button, theme_button, mode_btn_endless, mode_btn_timed,
+		start_button, shop_button, difficulty_button, theme_button, lang_button, mode_btn_endless, mode_btn_timed,
 		mode_btn_team, mode_btn_royale, buy_equip_button, close_shop_button,
 		mute_button, pause_button, boost_button, resume_button, pause_restart_button,
 		pause_lobby_button, restart_button, end_lobby_button,
@@ -169,6 +181,7 @@ func _ready() -> void:
 	nickname_input.text_changed.connect(_on_nickname_changed)
 	difficulty_button.pressed.connect(_on_toggle_difficulty)
 	theme_button.pressed.connect(_on_toggle_theme)
+	lang_button.pressed.connect(_on_toggle_language)
 	mode_btn_endless.pressed.connect(_on_select_mode.bind("endless"))
 	mode_btn_timed.pressed.connect(_on_select_mode.bind("timed"))
 	mode_btn_team.pressed.connect(_on_select_mode.bind("team"))
@@ -225,6 +238,8 @@ func _apply_theme_palette() -> void:
 			"outline": Color(0.02, 0.04, 0.08, 0.96),
 		})
 
+	if hud_root.theme != null and UI_FONT != null:
+		hud_root.theme.default_font = UI_FONT
 	($UI/HudRoot/TitlePanel/VBox/Title as Label).add_theme_color_override("font_color", Color(0.32, 0.98, 0.70, 1.0))
 	coins_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30, 1.0))
 	lobby_coins_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30, 1.0))
@@ -426,7 +441,7 @@ func _process_sim_events() -> void:
 			"powerup":
 				_audio_kit.play_sfx("powerup", 1.0, -2.0, 6)
 				var pt := str(ev["power_type"])
-				var txt := "强力磁铁!" if pt == "magnet" else ("双倍能量!" if pt == "double" else "无敌护盾!")
+				var txt := SnakeI18n.t("pu_magnet") if pt == "magnet" else (SnakeI18n.t("pu_double") if pt == "double" else SnakeI18n.t("pu_shield"))
 				var col := Color(0.92, 0.26, 0.82) if pt == "magnet" else (Color(0.98, 0.74, 0.10) if pt == "double" else Color(0.14, 0.80, 0.98))
 				arena_view.add_popup(txt, ev["pos"], col)
 				arena_view.add_ring(ev["pos"], col, 52.0)
@@ -442,13 +457,14 @@ func _process_sim_events() -> void:
 				_audio_kit.play_sfx("kill", 1.0, -1.0, 8)
 				_trigger_shake(0.28, 7.5 if bool(ev.get("is_giant", false)) else 5.5)
 				var st := int(ev["streak"])
-				var icon := "⚡" if st == 1 else ("🔥" if st == 2 else ("💥" if st == 3 else "👑"))
-				var streak_name := "击杀" if st == 1 else ("双杀!" if st == 2 else ("三杀!" if st == 3 else ("四杀!" if st == 4 else "超神暴走!")))
-				var giant_tag := " [斩杀巨蛇!]" if bool(ev.get("is_giant", false)) else ""
-				banner_label.text = "%s %s 淘汰【%s】%s +%d 金币" % [icon, streak_name, str(ev["victim_name"]), giant_tag, int(ev["coins"])]
+				var extra := SnakeI18n.t("banner_giant") if bool(ev.get("is_giant", false)) else ""
+				if st >= 2:
+					extra += SnakeI18n.tf("banner_streak", [st])
+				banner_label.text = SnakeI18n.tf("banner_kill", [str(ev["victim_name"]), extra, int(ev["coins"])])
 				_banner_timer = 2.8
 				HudJuiceKit.animate_banner_in(banner_label)
-				arena_view.add_popup("+%d 金币" % int(ev["coins"]), ev["pos"], Color(1.0, 0.86, 0.18))
+				var pop_key := "popup_giant_kill" if bool(ev.get("is_giant", false)) else "popup_kill"
+				arena_view.add_popup(SnakeI18n.tf(pop_key, [int(ev["coins"])]), ev["pos"], Color(1.0, 0.86, 0.18))
 			"player_death":
 				_audio_kit.stop_loop_sfx()
 				_audio_kit.duck_bgm(9.0, 0.8)
@@ -456,7 +472,7 @@ func _process_sim_events() -> void:
 				_trigger_shake(0.38, 9.0)
 				FXKit.spawn_burst(fx_layer, ev["pos"], Color(1.0, 0.36, 0.24), Color(0.3, 0.05, 0.08, 0.0), 30, 90.0, 280.0, 0.65, 7.0, 0.0)
 			"zone_shrink":
-				banner_label.text = "⚠ 第 %d 阶段毒圈开始收缩!" % int(ev["stage"])
+				banner_label.text = SnakeI18n.t("banner_zone")
 				_banner_timer = 2.8
 				HudJuiceKit.animate_banner_in(banner_label)
 			"match_end":
@@ -495,73 +511,95 @@ func _sync_ui() -> void:
 	end_panel.visible = (phase == "game_over" or phase == "victory")
 	banner_label.visible = in_match and _banner_timer > 0.0
 
-	mute_button.text = "声音: 关" if save_mgr.muted else "声音: 开"
-	theme_button.text = "主题: 4399浅色" if save_mgr.theme_mode == "light" else "主题: 暗黑霓虹"
-	var diff_label := "休闲" if save_mgr.difficulty == "casual" else ("高手" if save_mgr.difficulty == "hard" else "经典")
-	difficulty_button.text = "难度: %s" % diff_label
+	mute_button.text = SnakeI18n.t("sound_off") if save_mgr.muted else SnakeI18n.t("sound_on")
+	pause_button.text = SnakeI18n.t("pause_btn")
+	lb_header_label.text = SnakeI18n.t("lb_header")
+	theme_button.text = SnakeI18n.t("theme_light") if save_mgr.theme_mode == "light" else SnakeI18n.t("theme_dark")
+	lang_button.text = SnakeI18n.t("lang_btn")
+	var diff_label := SnakeI18n.diff_name(save_mgr.difficulty)
+	difficulty_button.text = SnakeI18n.tf("diff_btn", [diff_label])
 	difficulty_button.modulate = Color(0.58, 1.0, 0.72) if save_mgr.difficulty == "casual" else (Color(1.0, 0.70, 0.56) if save_mgr.difficulty == "hard" else Color(0.95, 0.98, 1.0))
 
+	title_label.text = SnakeI18n.t("title")
+	subtitle_label.text = SnakeI18n.t("subtitle")
+	nick_label.text = SnakeI18n.t("nick_label")
+	nickname_input.placeholder_text = SnakeI18n.t("nick_placeholder")
+	mode_btn_endless.text = SnakeI18n.t("mode_endless")
+	mode_btn_timed.text = SnakeI18n.t("mode_timed")
+	mode_btn_team.text = SnakeI18n.t("mode_team")
+	mode_btn_royale.text = SnakeI18n.t("mode_royale")
+	start_button.text = SnakeI18n.t("start_btn")
+	shop_button.text = SnakeI18n.t("shop_btn")
+	shop_title_label.text = SnakeI18n.t("shop_title")
+	close_shop_button.text = SnakeI18n.t("btn_back_lobby")
+	pause_title_label.text = SnakeI18n.t("pause_title")
+	resume_button.text = SnakeI18n.t("resume_btn")
+	pause_restart_button.text = SnakeI18n.t("restart_btn")
+	pause_lobby_button.text = SnakeI18n.t("btn_back_lobby")
+	restart_button.text = SnakeI18n.t("rematch_btn")
+	end_lobby_button.text = SnakeI18n.t("btn_back_lobby")
+
 	if phase == "title":
-		var meta: Dictionary = MODE_META[selected_mode]
-		mode_desc_label.text = str(meta["desc"])
+		mode_desc_label.text = SnakeI18n.t("desc_" + selected_mode)
 		mode_best_label.text = save_mgr.get_mode_best_text(selected_mode)
-		lobby_coins_label.text = "金币: $%d   |   皮肤: %s" % [save_mgr.coins, str(SnakeSkins.get_skin(save_mgr.equipped_skin)["name"])]
+		lobby_coins_label.text = SnakeI18n.tf("lobby_coins", [save_mgr.coins, SnakeI18n.skin_display_name(SnakeSkins.get_skin(save_mgr.equipped_skin))])
 		mode_btn_endless.modulate = Color(1.0, 0.96, 0.50) if selected_mode == "endless" else Color(0.84, 0.88, 0.94)
 		mode_btn_timed.modulate = Color(1.0, 0.96, 0.50) if selected_mode == "timed" else Color(0.84, 0.88, 0.94)
 		mode_btn_team.modulate = Color(1.0, 0.96, 0.50) if selected_mode == "team" else Color(0.84, 0.88, 0.94)
 		mode_btn_royale.modulate = Color(1.0, 0.96, 0.50) if selected_mode == "royale" else Color(0.84, 0.88, 0.94)
 
 	if phase == "shop":
-		shop_coins_label.text = "持有金币: $%d" % save_mgr.coins
+		shop_coins_label.text = SnakeI18n.tf("shop_coins", [save_mgr.coins])
 		skin_preview.skin_id = preview_skin_id
 		for s in SnakeSkins.CATALOG:
 			var sid := str(s["id"])
 			var btn: Button = _skin_buttons[sid]
 			var owned := save_mgr.has_skin(sid)
 			var equipped := (save_mgr.equipped_skin == sid)
-			var suffix := " [已装备]" if equipped else (" [已拥有]" if owned else (" $%d" % int(s["price"])))
-			btn.text = str(s["name"]) + suffix
+			var suffix := SnakeI18n.t("tag_equipped") if equipped else (SnakeI18n.t("tag_owned") if owned else (" $%d" % int(s["price"])))
+			btn.text = SnakeI18n.skin_display_name(s) + suffix
 			btn.modulate = Color(1.0, 0.96, 0.50) if sid == preview_skin_id else Color(0.88, 0.92, 0.98)
 
 		var cur_skin := SnakeSkins.get_skin(preview_skin_id)
 		var price := int(cur_skin["price"])
 		var is_owned := save_mgr.has_skin(preview_skin_id)
 		var is_eq := (save_mgr.equipped_skin == preview_skin_id)
-		skin_info_label.text = "%s (%s) — %s" % [str(cur_skin["name"]), str(cur_skin["en"]), "已解锁" if is_owned else ("售价 $%d 金币" % price)]
+		var status_txt := SnakeI18n.t("skin_unlocked") if is_owned else SnakeI18n.tf("skin_price", [price])
+		skin_info_label.text = "%s — %s" % [SnakeI18n.skin_display_name(cur_skin), status_txt]
 		if is_eq:
-			buy_equip_button.text = "当前已装备"
+			buy_equip_button.text = SnakeI18n.t("btn_equipped")
 			buy_equip_button.disabled = true
 		elif is_owned:
-			buy_equip_button.text = "立即装备"
+			buy_equip_button.text = SnakeI18n.t("btn_equip")
 			buy_equip_button.disabled = false
 		else:
-			buy_equip_button.text = "购买解锁 ($%d)" % price
+			buy_equip_button.text = SnakeI18n.tf("btn_buy", [price])
 			buy_equip_button.disabled = (save_mgr.coins < price)
 
 	if in_match:
 		var p := sim.get_player()
 		var p_alive := (not p.is_empty() and bool(p["alive"]))
 		var cur_len := int(round(float(p["mass"]))) if p_alive else 0
-		length_label.text = "长度: %d" % cur_len
+		length_label.text = SnakeI18n.tf("len_fmt", [cur_len])
 		if cur_len > _last_displayed_len + 3:
 			HudJuiceKit.pop_control(length_label, 1.16, 0.16)
 		_last_displayed_len = cur_len
-		kills_label.text = "击杀: %d" % sim.player_total_kills
-		coins_label.text = "金币: $%d" % (save_mgr.coins + sim.player_coins_this_match)
+		kills_label.text = SnakeI18n.tf("kills_fmt", [sim.player_total_kills])
+		coins_label.text = SnakeI18n.tf("coins_fmt", [save_mgr.coins + sim.player_coins_this_match])
 
-		# Authentic 4399 Lightning Boost Button 3-state feedback
+		# Authentic Lightning Boost Button 3-state feedback
 		var can_boost := p_alive and float(p["mass"]) > SnakeArenaSim.MIN_BOOST_MASS
 		var is_boosting := p_alive and bool(p["boosting"])
 		if is_boosting:
-			boost_button.text = "⚡ 冲刺中!"
+			boost_button.text = SnakeI18n.t("boost_active")
 			boost_button.modulate = Color(1.0, 0.92, 0.35, 1.0)
 			boost_button.disabled = false
 		elif can_boost:
-			boost_button.text = "⚡ 加速"
+			boost_button.text = SnakeI18n.t("boost_ready")
 			boost_button.modulate = Color(1.0, 1.0, 1.0, 0.96)
 			boost_button.disabled = false
 		else:
-			boost_button.text = "⚡ 能量低"
+			boost_button.text = SnakeI18n.t("boost_low")
 			boost_button.modulate = Color(0.62, 0.66, 0.72, 0.72)
 			boost_button.disabled = true
 
@@ -569,14 +607,14 @@ func _sync_ui() -> void:
 		mode_status_label.add_theme_color_override("font_color", Color(1.0, 0.32, 0.36) if urgent else Color(0.98, 0.99, 1.0))
 		match selected_mode:
 			"endless":
-				mode_status_label.text = "无尽[%s]  |  存活 %d 蛇" % [diff_label, sim.get_alive_count()]
+				mode_status_label.text = SnakeI18n.tf("status_endless", [diff_label, sim.get_alive_count()])
 			"timed":
-				mode_status_label.text = "限时[%s]  %s" % [diff_label, _format_time(sim.time_left)]
+				mode_status_label.text = SnakeI18n.tf("status_timed", [diff_label, _format_time(sim.time_left)])
 			"team":
 				var ts := sim.get_team_scores()
-				mode_status_label.text = "▲红 %d  ●蓝 %d  ◆黄 %d  (%s)" % [ts[0], ts[1], ts[2], _format_time(sim.time_left)]
+				mode_status_label.text = SnakeI18n.tf("status_team", [ts[0], ts[1], ts[2], _format_time(sim.time_left)])
 			"royale":
-				mode_status_label.text = "吃鸡[%s]  |  剩余 %d / 16" % [diff_label, sim.get_alive_count()]
+				mode_status_label.text = SnakeI18n.tf("status_royale", [diff_label, sim.get_alive_count()])
 
 		var lb := sim.get_leaderboard()
 		var lines: Array[String] = []
@@ -595,13 +633,13 @@ func _sync_ui() -> void:
 		var buffs: Array[String] = []
 		if p_alive:
 			if float(p["spawn_shield"]) > 0.0:
-				buffs.append("出生保护 %.1fs" % float(p["spawn_shield"]))
+				buffs.append(SnakeI18n.tf("buff_spawn", [float(p["spawn_shield"])]))
 			if float(p["buff_magnet"]) > 0.0:
-				buffs.append("磁铁 %.1fs" % float(p["buff_magnet"]))
+				buffs.append(SnakeI18n.tf("buff_magnet", [float(p["buff_magnet"])]))
 			if float(p["buff_double"]) > 0.0:
-				buffs.append("2X能量 %.1fs" % float(p["buff_double"]))
+				buffs.append(SnakeI18n.tf("buff_double", [float(p["buff_double"])]))
 			if float(p["buff_shield"]) > 0.0:
-				buffs.append("护盾 %.1fs" % float(p["buff_shield"]))
+				buffs.append(SnakeI18n.tf("buff_shield", [float(p["buff_shield"])]))
 		buff_label.text = "  |  ".join(buffs)
 		buff_label.visible = not buffs.is_empty()
 
@@ -624,7 +662,7 @@ func _sync_ui() -> void:
 
 		respawn_panel.visible = (sim.player_respawn_timer > 0.0)
 		if respawn_panel.visible:
-			respawn_label.text = "%s\n%.1f 秒后复活重返战场..." % [sim.player_death_cause, sim.player_respawn_timer]
+			respawn_label.text = SnakeI18n.tf("respawn_fmt", [sim.player_death_cause, sim.player_respawn_timer])
 	else:
 		danger_vignette.color = Color(0.95, 0.14, 0.18, 0.0)
 		respawn_panel.visible = false
@@ -635,8 +673,8 @@ func _sync_ui() -> void:
 		end_title_label.text = badge + sim.match_result_title
 		end_title_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.24) if phase == "victory" else Color(1.0, 0.45, 0.42))
 		end_reason_label.text = sim.match_result_reason
-		var rec_tag := "  [新纪录!]" if match_new_record else ""
-		end_stats_label.text = "最终排名: 第 %d 名   |   昵称: %s\n最高长度: %d%s   |   击杀人数: %d\n存活时间: %s   |   本局总耗时: %s\n本局获得金币: +$%d   (总金币: $%d)" % [
+		var rec_tag := SnakeI18n.t("end_new_record") if match_new_record else ""
+		end_stats_label.text = SnakeI18n.tf("end_stats", [
 			sim.player_final_rank,
 			save_mgr.nickname,
 			sim.player_best_len_this_match,
@@ -646,7 +684,7 @@ func _sync_ui() -> void:
 			_format_time(sim.elapsed),
 			sim.player_coins_this_match,
 			save_mgr.coins,
-		]
+		])
 
 func _on_nickname_changed(new_text: String) -> void:
 	save_mgr.set_nickname(new_text)
@@ -655,6 +693,37 @@ func _on_toggle_difficulty() -> void:
 	# 1-click from classic -> casual for players wanting a gentler opening; then hard -> classic
 	var next_d := "casual" if save_mgr.difficulty == "classic" else ("hard" if save_mgr.difficulty == "casual" else "classic")
 	save_mgr.set_difficulty(next_d)
+	_sync_ui()
+
+func _init_web_lang_bridge() -> void:
+	if not OS.has_feature("web"):
+		return
+	var url_lang := str(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('lang') || ''", true))
+	if url_lang == "en" or url_lang == "zh":
+		save_mgr.language = url_lang
+		SnakeI18n.set_lang(url_lang)
+	_js_lang_cb = JavaScriptBridge.create_callback(_on_web_set_lang)
+	var win := JavaScriptBridge.get_interface("window")
+	if win != null:
+		win.__snakeSetLang = _js_lang_cb
+		JavaScriptBridge.eval("window.addEventListener('message', function(e){ if(e && e.data && e.data.type === 'setLang' && window.__snakeSetLang){ window.__snakeSetLang(e.data.lang); } });", true)
+
+func _on_web_set_lang(args: Array) -> void:
+	if args.size() > 0:
+		var req := str(args[0])
+		if req == "en" or req == "zh":
+			save_mgr.set_language(req)
+			_sync_ui()
+
+func _on_toggle_language() -> void:
+	var next_l := "zh" if save_mgr.language == "en" else "en"
+	# Swap default nickname gracefully if user hasn't customized it
+	if save_mgr.nickname == "SnakeKing" or save_mgr.nickname == "蛇王玩家":
+		save_mgr.nickname = "蛇王玩家" if next_l == "zh" else "SnakeKing"
+		nickname_input.text = save_mgr.nickname
+	save_mgr.set_language(next_l)
+	if phase == "title":
+		sim.start_match("endless", save_mgr.equipped_skin, save_mgr.nickname, true, save_mgr.difficulty)
 	_sync_ui()
 
 func _on_toggle_theme() -> void:
@@ -727,6 +796,7 @@ func get_harness_state() -> Dictionary:
 		"phase": phase,
 		"mode": selected_mode,
 		"difficulty": save_mgr.difficulty,
+		"language": save_mgr.language,
 		"theme_mode": save_mgr.theme_mode,
 		"nickname": save_mgr.nickname,
 		"run_count": run_count,

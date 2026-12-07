@@ -197,9 +197,9 @@ vertical_alignment = 1
 
 [node name="TitlePanel" type="PanelContainer" parent="UI/HudRoot"]
 layout_mode = 0
-offset_left = 172.0
+offset_left = 148.0
 offset_top = 74.0
-offset_right = 852.0
+offset_right = 876.0
 offset_bottom = 556.0
 
 [node name="VBox" type="VBoxContainer" parent="UI/HudRoot/TitlePanel"]
@@ -210,40 +210,45 @@ alignment = 1
 [node name="Title" type="Label" parent="UI/HudRoot/TitlePanel/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 34
-text = "贪吃蛇大作战 · 经典完整版"
+text = "SNAKE ARENA · CLASSIC"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="UI/HudRoot/TitlePanel/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "鼠标 / WASD 转向（松键保向）  |  左键 / 空格 / 右下角⚡键 加速冲刺  |  Esc 暂停"
+text = "Mouse / WASD Steer (Keep Heading)  |  LMB / Space / ⚡ Boost  |  Esc Pause"
 horizontal_alignment = 1
 
 [node name="ProfileRow" type="HBoxContainer" parent="UI/HudRoot/TitlePanel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="NickLabel" type="Label" parent="UI/HudRoot/TitlePanel/VBox/ProfileRow"]
 layout_mode = 2
-text = "玩家昵称:"
+text = "Name:"
 
 [node name="NicknameInput" type="LineEdit" parent="UI/HudRoot/TitlePanel/VBox/ProfileRow"]
-custom_minimum_size = Vector2(156, 34)
+custom_minimum_size = Vector2(144, 34)
 layout_mode = 2
-text = "蛇王玩家"
-placeholder_text = "输入昵称 (最多12字)"
+text = "SnakeKing"
+placeholder_text = "Nickname (max 12)"
 max_length = 12
 
 [node name="DifficultyButton" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ProfileRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "难度: 经典"
+text = "Diff: Classic"
 
 [node name="ThemeButton" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ProfileRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "主题: 4399浅色"
+text = "Theme: Light"
+
+[node name="LangButton" type="Button" parent="UI/HudRoot/TitlePanel/VBox/ProfileRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Lang: EN"
 
 [node name="ModeRow" type="HBoxContainer" parent="UI/HudRoot/TitlePanel/VBox"]
 layout_mode = 2

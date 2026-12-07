@@ -153,13 +153,13 @@ func get_difficulty_profile() -> Dictionary:
 		return DIFFICULTY_PROFILES[difficulty]
 	return DIFFICULTY_PROFILES["classic"]
 
-func start_match(new_mode: String, equipped_skin: String, nick: String = "蛇王玩家", is_demo: bool = false, new_difficulty: String = "classic") -> void:
+func start_match(new_mode: String, equipped_skin: String, nick: String = "", is_demo: bool = false, new_difficulty: String = "classic") -> void:
 	mode = new_mode
 	difficulty = new_difficulty if DIFFICULTY_PROFILES.has(new_difficulty) else "classic"
 	var prof := get_difficulty_profile()
 	demo_mode = is_demo
 	player_skin_id = equipped_skin
-	player_nickname = nick.strip_edges().substr(0, 12) if nick.strip_edges() != "" else "蛇王玩家"
+	player_nickname = nick.strip_edges().substr(0, 12) if nick.strip_edges() != "" else SnakeI18n.t("default_nick")
 	match_over = false
 	match_won = false
 	match_result_title = ""
@@ -252,7 +252,7 @@ func start_match(new_mode: String, equipped_skin: String, nick: String = "蛇王
 		var sk: String = skin_ids[(i + 1) % skin_ids.size()]
 		var ai := _create_snake(
 			false,
-			AI_NAMES[i % AI_NAMES.size()],
+			SnakeI18n.ai_name(i),
 			sk,
 			pos,
 			randf() * TAU,
@@ -945,7 +945,7 @@ func _resolve_collisions_simultaneously(delta: float) -> void:
 		var buff_prot := float(s["buff_shield"]) > 0.0
 
 		if _hit_arena_wall(head, r):
-			deaths[s_idx] = {"killer_idx": -1, "cause": "撞击竞技场边界墙"}
+			deaths[s_idx] = {"killer_idx": -1, "cause": SnakeI18n.t("cause_wall")}
 			continue
 
 		if mode == "royale":
@@ -954,7 +954,7 @@ func _resolve_collisions_simultaneously(delta: float) -> void:
 			if outside:
 				s["mass"] = float(s["mass"]) - 22.0 * delta
 				if float(s["mass"]) < BASE_MASS * 0.65:
-					deaths[s_idx] = {"killer_idx": -1, "cause": "被缩圈毒雾淘汰"}
+					deaths[s_idx] = {"killer_idx": -1, "cause": SnakeI18n.t("cause_poison")}
 					continue
 		else:
 			s["in_poison"] = false
@@ -996,7 +996,7 @@ func _resolve_collisions_simultaneously(delta: float) -> void:
 
 		if hit_killer != -1:
 			var k_name := str(snakes[hit_killer]["name"])
-			var cause_txt := ("与【%s】正面相撞" % k_name) if hit_is_head else ("撞上【%s】的蛇身" % k_name)
+			var cause_txt := SnakeI18n.tf("cause_head", [k_name]) if hit_is_head else SnakeI18n.tf("cause_body", [k_name])
 			deaths[s_idx] = {"killer_idx": hit_killer, "cause": cause_txt}
 
 	var dead_keys := deaths.keys()
@@ -1077,7 +1077,7 @@ func _spawn_replacement_ai(team_id: int, personality: String) -> void:
 	var init_mass := BASE_MASS + randf_range(0.0, 32.0)
 	var ai := _create_snake(
 		false,
-		AI_NAMES[randi() % AI_NAMES.size()],
+		SnakeI18n.ai_name(randi()),
 		skin_ids[randi() % skin_ids.size()],
 		pos,
 		randf() * TAU,
@@ -1312,8 +1312,8 @@ func _finish_player_eliminated() -> void:
 		player_final_rank = 1
 		var trade_coins := 55 + int(floor(float(player_best_len_this_match) * 0.25))
 		player_coins_this_match = _apply_diff_coin_mult(player_coins_this_match + trade_coins)
-		match_result_title = "同归于尽 · 并列第一!"
-		match_result_reason = player_death_cause if player_death_cause != "" else "最后时刻同归于尽"
+		match_result_title = SnakeI18n.t("res_trade_title")
+		match_result_reason = player_death_cause if player_death_cause != "" else SnakeI18n.t("res_trade_reason")
 		events.append({"type": "match_end", "won": false, "coins": player_coins_this_match})
 		return
 
@@ -1321,8 +1321,8 @@ func _finish_player_eliminated() -> void:
 	player_final_rank = alive_left + 1
 	var len_coins := int(floor(float(player_best_len_this_match) * 0.25))
 	player_coins_this_match = _apply_diff_coin_mult(player_coins_this_match + maxi(10, len_coins))
-	match_result_title = "遗憾出局" if mode == "endless" else ("第 %d 名出局" % player_final_rank)
-	match_result_reason = player_death_cause if player_death_cause != "" else "被淘汰"
+	match_result_title = SnakeI18n.t("res_elim_endless") if mode == "endless" else SnakeI18n.tf("res_elim_rank", [player_final_rank])
+	match_result_reason = player_death_cause if player_death_cause != "" else SnakeI18n.t("cause_generic")
 	events.append({"type": "match_end", "won": false, "coins": player_coins_this_match})
 
 func _check_royale_end() -> void:
@@ -1335,8 +1335,8 @@ func _check_royale_end() -> void:
 		match_won = true
 		player_final_rank = 1
 		player_coins_this_match = _apply_diff_coin_mult(player_coins_this_match + 120 + int(floor(float(player_best_len_this_match) * 0.35)))
-		match_result_title = "大吉大利 · 吃鸡胜利!"
-		match_result_reason = "你是竞技场最后的幸存王者!"
+		match_result_title = SnakeI18n.t("res_royale_win")
+		match_result_reason = SnakeI18n.t("res_royale_reason")
 		events.append({"type": "match_end", "won": true, "coins": player_coins_this_match})
 
 func _finish_timed_or_team_match(target_reached: bool = false) -> void:
@@ -1350,8 +1350,8 @@ func _finish_timed_or_team_match(target_reached: bool = false) -> void:
 		match_won = (player_final_rank == 1)
 		var podium_bonus := 100 if player_final_rank == 1 else (60 if player_final_rank == 2 else (35 if player_final_rank == 3 else 15))
 		player_coins_this_match = _apply_diff_coin_mult(player_coins_this_match + podium_bonus + int(floor(float(player_best_len_this_match) * 0.25)))
-		match_result_title = "限时冠军!" if match_won else ("限时结算 · 第 %d 名" % player_final_rank)
-		match_result_reason = "5 分钟冲刺结束 · 终场长度 %d / 峰值长度 %d" % [live_len, player_best_len_this_match]
+		match_result_title = SnakeI18n.t("res_timed_win") if match_won else SnakeI18n.tf("res_timed_rank", [player_final_rank])
+		match_result_reason = SnakeI18n.tf("res_timed_reason", [live_len, player_best_len_this_match])
 	else:
 		var scores := get_team_scores()
 		var max_score := maxi(scores[0], maxi(scores[1], scores[2]))
@@ -1368,7 +1368,7 @@ func _finish_timed_or_team_match(target_reached: bool = false) -> void:
 		match_won = (leaders.size() == 1 and leaders[0] == 0)
 		var bonus := 95 if match_won else (55 if is_tie else (35 if player_final_rank == 2 else 20))
 		player_coins_this_match = _apply_diff_coin_mult(player_coins_this_match + bonus + int(floor(float(player_best_len_this_match) * 0.22)))
-		var prefix := ("率先突破 %d 分 · " % TEAM_TARGET_SCORE) if target_reached else ""
+		var prefix := SnakeI18n.tf("res_team_prefix", [TEAM_TARGET_SCORE]) if target_reached else ""
 		var best_mvp: Dictionary = {}
 		for lid in leaders:
 			var cand := get_team_mvp(lid)
@@ -1376,16 +1376,16 @@ func _finish_timed_or_team_match(target_reached: bool = false) -> void:
 				best_mvp = cand
 		var mvp_str := (" | MVP: %s (%d)" % [str(best_mvp["name"]), int(best_mvp["mass"])]) if not best_mvp.is_empty() else ""
 		if match_won:
-			match_result_title = "%s红队胜利!" % prefix
+			match_result_title = SnakeI18n.tf("res_team_win", [prefix])
 		elif is_tie:
-			match_result_title = "团队并列第一!"
+			match_result_title = SnakeI18n.t("res_team_tie")
 		elif leaders.size() > 1:
 			var leader_names: PackedStringArray = PackedStringArray()
 			for lid in leaders:
-				leader_names.append(str(SnakeSkins.get_team(lid)["cn"]))
-			match_result_title = "%s%s并列获胜!" % [prefix, "与".join(leader_names)]
+				leader_names.append(SnakeI18n.team_name(lid))
+			match_result_title = SnakeI18n.tf("res_team_cowin", [prefix, SnakeI18n.t("team_join").join(leader_names)])
 		else:
-			var win_name := str(SnakeSkins.get_team(leaders[0])["cn"])
-			match_result_title = "%s%s获胜!" % [prefix, win_name]
-		match_result_reason = "▲红 %d  ●蓝 %d  ◆黄 %d%s" % [scores[0], scores[1], scores[2], mvp_str]
+			var win_name := SnakeI18n.team_name(leaders[0])
+			match_result_title = SnakeI18n.tf("res_team_other_win", [prefix, win_name])
+		match_result_reason = SnakeI18n.tf("res_team_reason", [scores[0], scores[1], scores[2], mvp_str])
 	events.append({"type": "match_end", "won": match_won, "coins": player_coins_this_match})
